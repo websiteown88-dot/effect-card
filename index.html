@@ -334,6 +334,8 @@ let S; try{ S=JSON.parse(localStorage.getItem(KEY)) }catch(e){}
 S=S||{phones:{},cur:''};
 if(!S.tok){ S.tok=''; for(let i=0;i<20;i++) S.tok+='abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)] }   // 這台手機的識別碼
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)) }catch(e){} };
+/* 業務專屬連結 ?s=A01：抽卡時一起送出，後台標記開發業務；沒有代碼＝公司 */
+const SRC=((/[?&]s=([A-Za-z]\d{2,4})(?:[&#]|$)/.exec(location.search)||[])[1]||'').toUpperCase();
 const ymd=d=>d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();
 const mask=p=>p.slice(0,4)+'***'+p.slice(-3);
 async function api(body,tries=3){ for(let i=0;i<tries;i++){ try{ const r=await fetch(CONFIG.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({tok:S.tok},body))}); const j=await r.json(); if(j.ok||j.err!=='busy'||i===tries-1) return j }catch(e){ if(i===tries-1) return {ok:false,err:'net'} } await new Promise(r=>setTimeout(r,800*(i+1))) } }
@@ -444,7 +446,7 @@ function showCard(id,animate){ const p=prizeOf(id), card=$('#card');
 let playP=null;
 function resetHold(){ busy=false; holding=false; prog=0; setStage(0); egg.classList.remove('s1','s2','s3') }
 function doPlay(){ const ph=S.cur;
-  playP=api({action:'play',phone:ph}).then(j=>{
+  playP=api({action:'play',phone:ph,src:SRC}).then(j=>{
     if(j&&j.ok&&j.rec){ if(j.played){ S.phones[ph]=j.rec; S.pending=null; S.pendingRec=null; save(); resetHold(); busy=true; showCard(j.rec.id,false); say('這支手機已經抽過囉','每支手機號碼限抽一次，點「查看我的獎券」看你的獎項') }
       else { S.pendingRec=j.rec; S.pending=j.rec.id; save() } }
     else { resetHold(); say(NETMSG[j&&j.err]||'抽卡沒有成功','請再按住卡牌一次') }
