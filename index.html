@@ -192,6 +192,9 @@ h2.cov{line-height:1.2;letter-spacing:3px;padding-left:3px;margin:8px 0 0;font-s
 @keyframes kp{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
 .kw{padding:10px 14px 12px;font-size:15px;line-height:1.45}.kw>b{display:block;font-size:12.5px;color:#6b7079;letter-spacing:1px;margin-bottom:3px}
 .kw div{display:flex;align-items:flex-start;gap:9px;margin-top:5px;font-weight:600}.kw i{flex:none;width:21px;height:21px;border-radius:50%;background:#1f2228;color:#f3f4f6;font:700 13px/21px Arial,sans-serif;text-align:center}
+.sv{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#fff4f2;border-top:1.5px dashed #e33328}
+.sv i{flex:none;width:42px;height:42px;border-radius:50%;background:var(--seal);color:#fff;font:800 20px/42px sans-serif;text-align:center}
+.sv div{min-width:0}.sv span,.sv em{display:block;font-size:12.5px;line-height:1.45;color:#565b64;font-style:normal}.sv b{display:block;font-size:20px;font-weight:900;line-height:1.3;color:#121316;overflow-wrap:anywhere}.sv small{font-size:13px;font-weight:700;color:#565b64;margin-left:6px}
 .kw em{font-style:normal}.kw strong{color:var(--seal);font-weight:800}
 #tkClose:disabled{opacity:.55}
 .lineBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:13px 16px;border-radius:99px;background:#06c755;color:#fff;font-weight:800;font-size:15px;letter-spacing:1px;text-decoration:none;box-shadow:0 8px 20px #06c75540}
@@ -295,6 +298,7 @@ h2.cov{line-height:1.2;letter-spacing:3px;padding-left:3px;margin:8px 0 0;font-s
       <div class="kw"><b id="kwT">兌換方式（擇一）</b>
         <div id="kwLine"><i>1</i><span>截圖傳到健身效應官方 LINE 預約</span></div>
         <div><i id="kwN">2</i><span>到健身效應櫃檯，報<strong>手機號碼</strong>核對</span></div></div>
+      <div class="sv hide" id="sv"><i id="svI"></i><div><span>你的專屬兌換服務人員</span><b><span id="svN" style="display:inline;font:inherit;color:inherit"></span><small id="svE"></small></b><em>預約或到店時，請說要找這位</em></div></div>
     </div>
     <a class="lineBtn" id="lineBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.4 14.3 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>傳到官方 LINE 預約</a>
     <button class="btn" style="width:100%;margin-top:10px;background:transparent;color:#f3f4f6;box-shadow:0 0 0 1px #e3332899 inset" id="tkClose">好的</button>
@@ -310,7 +314,7 @@ const CONFIG = {
     {id:'g1000',  weight:.06, gift:1, card:'7-11 禮券', strip:'禮券 1000 元', name:'7-11 禮券 1000 元', en:'LIMITED GIFT'},
     {id:'g500',   weight:.1,  gift:1, card:'7-11 禮券', strip:'禮券 500 元',  name:'7-11 禮券 500 元',  en:'LIMITED GIFT'},
   ],
-  lineUrl: '',           // 健身效應官方 LINE；空白＝不顯示 LINE 按鈕與說明
+  lineUrl: 'https://lin.ee/WaVHueC',           // 健身效應官方 LINE；空白＝不顯示 LINE 按鈕與說明
   api: 'https://script.google.com/macros/s/AKfycbzAXtxi1k2VwqW_s4Mhj9WZ8OE2vr0uhY8UYaf5KiDGMLnw25DjzPyxMRk_dYx9BVpQDw/exec',        // 後台（Apps Script /exec）；空白＝只存在手機（示範版）
   validDays: 30,         // 獎券使用期限（天）
   keepSec: 8,            // 抽中後獎券至少停留幾秒才能關（提醒截圖）
@@ -453,12 +457,12 @@ function doPlay(){ const ph=S.cur;
   }).finally(()=>{ playP=null }); return playP }
 function burst(){ busy=true; holding=false;
   if(CONFIG.api&&!S.pendingRec){ if(S.phones[S.cur]) return; say('能量集中中…','連線中，請稍候'); (playP||doPlay()).then(()=>{ if(S.pendingRec) burst() }); return }
-  let id, code, at, exp;
-  if(CONFIG.api){ const r=S.pendingRec; id=r.id; code=r.code; at=new Date(r.at); exp=new Date(r.exp) }
-  else { id=S.pending||pickResult(); code='EF-'+Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+  let id, code, at, exp, sv=null;
+  if(CONFIG.api){ const r=S.pendingRec; id=r.id; code=r.code; sv=r.sv||null; at=new Date(r.at); exp=new Date(r.exp) }
+  else { sv=CONFIG.demoSv||null; id=S.pending||pickResult(); code='EF-'+Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
     at=new Date(); exp=new Date(at); exp.setDate(exp.getDate()+CONFIG.validDays) }
   const p=prizeOf(id);
-  S.phones[S.cur]={id,code,at:at.toISOString(),exp:exp.toISOString()}; S.pending=null; S.pendingRec=null; save();
+  S.phones[S.cur]={id,code,at:at.toISOString(),exp:exp.toISOString(),sv}; S.pending=null; S.pendingRec=null; save();
   const [x,y]=center();
   flash(.9,650); sfx.reveal(); buzz([80,40,160]);
   petals(x,y,110); motes(x,y,30,120);
@@ -475,6 +479,8 @@ function openTicket(fresh){ const r=S.phones[S.cur];
   $('#tkKind').textContent=prizeOf(r.id).gift?'恭喜中獎':'免費體驗'; $('.tk-top span').textContent=prizeOf(r.id).gift?'禮券兌換券':'體驗兌換券'; $('#tkPrize').textContent=prizeOf(r.id).name;
   $('#tkCode').textContent=r.code||'報手機核對'; $('#tkCode').style.letterSpacing=r.code?'':'2px'; $('#tkPhone').textContent=mask(S.cur);
   $('#tkAt').textContent=ymd(new Date(r.at)); $('#tkExp').textContent=ymd(new Date(r.exp));
+  const v=r.sv&&r.sv.n?r.sv:null; $('#sv').classList.toggle('hide',!v);   // 從業務連結抽的才有
+  if(v){ $('#svI').textContent=Array.from(v.n.split(' ')[0]).pop(); $('#svN').textContent=v.n; $('#svE').textContent=v.e||'' }
   const b=$('#tkClose'); clearInterval(keepT); b.disabled=false; b.textContent='好的';
   if(fresh===true){ let n=CONFIG.keepSec; const t=()=>{ b.disabled=n>0; b.textContent=n>0?`請先截圖（${n}）`:'我已截圖，關閉'; if(n--<=0) clearInterval(keepT) }; t(); keepT=setInterval(t,1000) }
   $('#tkModal').classList.remove('hide') }
